@@ -1,5 +1,5 @@
-# app-ads.txt for Pigeon GO! (com.sologames.pigeongo), developer website https://hamburhead.github.io
-OWNERDOMAIN=hamburhead.github.io
+# app-ads.txt for Pigeon GO! (com.sologames.pigeongo), developer website https://sologames.dev
+OWNERDOMAIN=sologames.dev
 
 # Direct: ironSource Ads (LevelPlay), Unity Ads, Google AdMob
 ironsrc.com, 688841, DIRECT

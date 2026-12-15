@@ -1,33 +1,464 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sologames · Pigeon GO!</title>
-<meta name="description" content="Sologames, the independent developer of the mobile game Pigeon GO!">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pigeon GO! · Sologames</title>
+<meta name="description" content="Swipe, tap, splat! Fly a pigeon over the city and poop on people and cars.">
+<meta name="theme-color" content="#4FA6FF">
+<link rel="canonical" href="https://sologames.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sologames.dev/">
+<meta property="og:title" content="Pigeon GO!">
+<meta property="og:description" content="Swipe, tap, splat! Fly a pigeon over the city and poop on people and cars.">
+<meta property="og:image" content="https://sologames.dev/assets/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/icon-64.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <style>
-  :root { --bg:#fffdf7; --ink:#1f2328; --muted:#5b6470; --line:#e6e1d6; --accent:#c8641e; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#16181c; --ink:#e8e6e1; --muted:#a3a9b2; --line:#2c3037; --accent:#f0a05a; } }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  main { max-width:640px; margin:0 auto; padding:56px 16px; }
-  h1 { font-size:2.2rem; line-height:1.2; margin:0 0 6px; }
-  p { margin:0 0 12px; }
-  a { color:var(--accent); }
-  .muted { color:var(--muted); }
-  ul { padding-left:22px; }
+@font-face{font-family:"Bungee";src:url("assets/fonts/Bungee-Regular.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Barlow";src:url("assets/fonts/Barlow-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:"Barlow";src:url("assets/fonts/Barlow-ExtraBold.ttf") format("truetype");font-weight:800;font-display:swap}
+
+:root{
+  --sans:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --ink:#1E1B18;          /* the game's UI ink */
+  --text-soft:#23324F;
+  --label:#2E4370;
+  --yellow:#FFC61A;
+  --green:#2FB862;
+  --road-h:78px;
+  --phone-h:min(74svh,790px,calc((100vw - 560px) * 16 / 9));   /* tall, narrow windows keep room for the text */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  min-height:100svh;font-family:var(--sans);color:var(--ink);
+  background:linear-gradient(180deg,#4FA6FF 0%,#8CCBFF 46%,#CDEAFF 100%);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden;
+}
+img,video,canvas{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:10px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- sky: four clouds, two each way ---------- */
+.sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.cloud{position:absolute;left:0;height:auto;max-width:none;will-change:transform}
+.to-right{animation:to-right var(--dur) linear var(--delay) infinite}
+.to-left{animation:to-left var(--dur) linear var(--delay) infinite}
+@keyframes to-right{from{transform:translateX(-32vw)}to{transform:translateX(112vw)}}
+@keyframes to-left{from{transform:translateX(112vw) scaleX(-1)}to{transform:translateX(-32vw) scaleX(-1)}}
+.cl1{top:7%;width:380px;--dur:110s;--delay:-30s}
+.cl2{top:54%;width:400px;--dur:130s;--delay:-85s}
+.cl3{top:27%;width:220px;--dur:150s;--delay:-60s;opacity:.9}
+.cl4{top:72%;width:150px;--dur:170s;--delay:-120s;opacity:.8}
+
+/* ---------- frame ---------- */
+.shell{position:relative;z-index:1;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;overflow-x:clip}
+@media (min-width:900px) and (min-height:600px){
+  body{height:100svh;overflow:hidden}
+  .shell{height:100svh;min-height:0}
+}
+
+/* ---------- top bar ---------- */
+.top{
+  position:relative;z-index:5;display:flex;align-items:center;gap:30px;
+  padding:clamp(10px,1.6svh,16px) clamp(20px,4vw,56px);color:#fff;
+  background:rgba(43,46,55,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:inset 0 -4px 0 rgba(233,227,211,.9),0 6px 18px rgba(16,40,90,.14);
+}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;font-family:"Bungee",var(--sans);font-size:17px;letter-spacing:.05em}
+.brand img{width:36px;height:36px;border-radius:10px}
+.nav{display:flex;gap:24px}
+.nav a{text-decoration:none;font-weight:800;font-size:16px;color:#E8ECF5}
+.nav a:hover{color:#fff;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.status{
+  margin-left:auto;display:flex;align-items:center;gap:9px;
+  padding:7px 15px 7px 12px;border-radius:999px;background:#fff;color:var(--ink);
+  font-weight:800;font-size:13.5px;letter-spacing:.04em;text-transform:uppercase;
+}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--green);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,184,98,.6)}70%{box-shadow:0 0 0 8px rgba(47,184,98,0)}100%{box-shadow:0 0 0 0 rgba(47,184,98,0)}}
+
+/* ---------- hero ---------- */
+.hero{
+  display:grid;grid-template-columns:minmax(0,clamp(460px,47vw,720px)) auto;grid-template-areas:"copy stage";
+  justify-content:center;align-items:center;column-gap:clamp(56px,6.5vw,110px);
+  width:100%;padding:0 clamp(20px,4vw,56px) 6px;min-height:0;
+}
+
+/* the text, on a soft blur that vanishes towards its edges (clouds pass behind it softly) */
+.veil{
+  position:absolute;z-index:0;left:0;top:0;bottom:var(--road-h);width:68vw;pointer-events:none;
+  background:linear-gradient(90deg,rgba(236,246,255,.9) 0%,rgba(236,246,255,.72) 38%,rgba(236,246,255,.3) 72%,rgba(236,246,255,0) 100%);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 46%,transparent 100%);
+          mask-image:linear-gradient(90deg,#000 0%,#000 46%,transparent 100%);
+}
+.copy{grid-area:copy;position:relative;z-index:2;padding-top:93px}   /* room for the pigeon's line above the icon (tilt included), so the visible block stays centred on the video */
+.icon-wrap{position:relative;flex:none;line-height:0}
+.copy::before{display:none;
+  content:"";position:absolute;z-index:-1;inset:-14% -16% -16% -14%;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(232,244,255,.78),rgba(232,244,255,.5) 55%,rgba(232,244,255,0));
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  -webkit-mask-image:radial-gradient(closest-side,#000 58%,transparent 100%);
+          mask-image:radial-gradient(closest-side,#000 58%,transparent 100%);
+}
+.copy-head{display:flex;align-items:center;gap:clamp(16px,1.8vw,26px)}
+.app-icon{
+  flex:none;width:clamp(104px,19.5svh,188px);height:auto;aspect-ratio:1;border-radius:23%;
+  box-shadow:0 14px 30px rgba(16,40,90,.3);
+}
+.kicker{
+  display:inline-block;padding:6px 12px 5px;border-radius:999px;background:var(--yellow);border:2.5px solid var(--ink);
+  font-family:"Bungee",var(--sans);font-size:13.5px;letter-spacing:.06em;line-height:1;
+}
+.name{margin-top:12px;font-family:"Bungee",var(--sans);font-weight:400;font-size:clamp(34px,6svh,60px);line-height:1;letter-spacing:.01em}
+.lead{margin-top:clamp(18px,3.2svh,30px);font-weight:800;font-size:clamp(22px,3.6svh,34px);line-height:1.16;max-width:31ch}
+.sub{margin-top:10px;font-weight:700;font-size:clamp(16px,2.4svh,21px);line-height:1.4;color:var(--text-soft)}
+
+.cta{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:clamp(20px,3.2svh,30px)}
+.btn{
+  display:inline-flex;align-items:center;gap:12px;text-decoration:none;cursor:pointer;
+  min-height:62px;padding:0 24px;border-radius:17px;border:3px solid var(--ink);
+  font-family:"Bungee",var(--sans);font-size:16px;line-height:1;color:var(--ink);
+  box-shadow:0 6px 0 var(--ink);transition:transform .12s ease,box-shadow .12s ease;
+}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+/* Google's own badge, unmodified; clear space around it = a quarter of its height */
+.play-badge{position:relative;top:3px;display:inline-block;line-height:0;border-radius:12px;margin-right:4px;transition:transform .12s ease} /* top: half of Contact's 6px solid shadow, so the visual centres line up */
+.play-badge img{height:62px;width:auto}
+.play-badge:hover{transform:translateY(-2px)}
+.play-badge:active{transform:translateY(1px)}
+.btn-ghost{background:#fff}
+.btn-ghost:hover{background:#F3F8FF}
+.btn svg{flex:none}
+
+.facts{
+  display:grid;grid-template-columns:repeat(4,auto);justify-content:start;column-gap:clamp(22px,2.8vw,44px);
+  margin-top:clamp(20px,3.2svh,30px);padding-top:clamp(12px,2svh,18px);border-top:2.5px dashed rgba(30,27,24,.3);max-width:620px;
+}
+.facts dt{font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--label);margin-bottom:4px}
+.facts dd{font-weight:800;font-size:18.5px}
+
+/* ---------- device ---------- */
+.stage{grid-area:stage;display:flex;justify-content:center}
+.device{position:relative}
+.phone{
+  position:relative;z-index:2;height:var(--phone-h);aspect-ratio:9/16;
+  padding:9px;border-radius:46px;background:var(--ink);
+  box-shadow:0 0 0 3px var(--ink),0 14px 30px rgba(16,40,90,.3);   /* same drop shadow as the app icon */
+}
+.phone::before{content:"";position:absolute;right:-6px;top:22%;width:3px;height:64px;border-radius:2px;background:#2b2723}
+.screen{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;background:#111}
+.screen video{width:100%;height:100%;object-fit:cover}
+.sound{
+  position:absolute;right:12px;bottom:12px;width:42px;height:42px;
+  display:grid;place-items:center;border-radius:50%;border:0;cursor:pointer;
+  background:rgba(30,27,24,.74);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+.sound:hover{background:rgba(30,27,24,.88)}
+.sound svg{width:19px;height:19px}
+.sound .on{display:none}
+.sound[aria-pressed="true"] .on{display:block}
+.sound[aria-pressed="true"] .off{display:none}
+
+/* the pigeon's line, above the icon, tail pointing down at the pigeon */
+.say{
+  position:absolute;left:calc(50% - 41px);bottom:calc(100% + 26px);margin:0;white-space:nowrap;
+  background:#fff;color:var(--ink);font-weight:800;font-size:21px;line-height:1.1;padding:12px 18px;border-radius:17px;
+  border:3px solid var(--ink);box-shadow:0 6px 0 var(--ink);transform:rotate(-3deg);transform-origin:41px 100%;
+}
+.say::before,.say::after{content:"";position:absolute;top:100%;width:0;height:0;border-style:solid}
+.say::before{left:34px;border-width:20px 16px 0 4px;border-color:var(--ink) transparent transparent transparent}
+.say::after{left:36.5px;top:calc(100% - 3px);border-width:16px 13.5px 0 2.5px;border-color:#fff transparent transparent transparent}
+
+/* ---------- 3D coins ---------- */
+.coin{position:absolute;z-index:3;width:var(--s);height:var(--s)}
+.coin canvas,.coin .coin2d{width:100%;height:100%;cursor:grab;touch-action:none}
+.coin canvas:active{cursor:grabbing}
+.glint{
+  position:absolute;width:62%;height:auto;left:52%;top:-16%;pointer-events:none;
+  animation:twinkle 3.2s ease-in-out var(--g,0s) infinite;transform:scale(0);
+}
+@keyframes twinkle{
+  0%{transform:scale(0) rotate(0);opacity:0}
+  10%{transform:scale(1.05) rotate(40deg);opacity:1}
+  22%{transform:scale(0) rotate(90deg);opacity:0}
+  100%{transform:scale(0) rotate(90deg);opacity:0}
+}
+.k1{--s:128px;top:6%;right:-29%;--g:.2s}
+.k2{--s:104px;bottom:20%;left:-25%;--g:1.3s}
+.k3{--s:88px;bottom:-1%;right:-23%;--g:2.3s}
+
+/* ---------- footer on the road ---------- */
+.foot{
+  position:relative;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;
+  padding:40px clamp(20px,4vw,56px) 14px;font-weight:700;font-size:13.5px;color:#DCE1EC;column-gap:20px;
+}
+.foot nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+.foot a{text-decoration:none}
+.foot .tm{font-weight:700;font-size:11.5px;color:#AEB6C8}
+@media (max-width:1279px){.foot .mail{display:none}}
+.foot a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.road{
+  position:absolute;z-index:-1;left:0;right:0;bottom:0;height:var(--road-h);
+  background:
+    linear-gradient(#E9E3D3 0 8px,#C9C1AE 8px 11px,transparent 11px),
+    repeating-linear-gradient(90deg,var(--yellow) 0 56px,transparent 56px 100px) 0 24px/100% 6px no-repeat,
+    #2B2E37;
+}
+
+/* ---------- other sizes ---------- */
+@media (max-width:1180px) and (min-width:900px){
+  .k1{right:-21%}.k2{left:-21%}.k3{right:-17%}
+}
+@media (min-width:900px) and (max-height:760px){
+  .facts{display:none}
+  .sub{display:none}
+  .say{font-size:17px;padding:9px 14px}
+  .copy{padding-top:80px}
+}
+@media (max-width:899px){
+  :root{--phone-h:min(50svh,520px,calc(100svh - 472px))}
+  .hero{grid-template-columns:1fr;grid-template-areas:"stage" "copy";justify-items:center;align-content:start;row-gap:30px;padding:47px 16px 10px}
+  .copy{width:100%;max-width:460px;text-align:center;padding-top:68px}
+  .veil{display:none}
+  .copy::before{display:block;inset:-8% -3% -10% -3%}
+  .copy-head{justify-content:center;gap:12px}
+  .app-icon{width:52px;border-radius:12px;box-shadow:0 6px 14px rgba(16,40,90,.28)}
+  .copy-head > div{text-align:left}
+  .kicker{font-size:9.5px;padding:5px 9px 4px}
+  .name{margin-top:6px;font-size:22px}
+  .lead{margin:12px auto 0;font-size:17.5px;max-width:30ch}
+  .sub,.facts{display:none}
+  .say{
+    left:calc(50% - 31.5px);bottom:calc(100% + 20px);font-size:15px;padding:8px 13px;border-radius:13px;
+    border-width:2.5px;box-shadow:0 4px 0 var(--ink);transform-origin:31.5px 100%;
+  }
+  .say::before{left:26px;border-width:15px 12px 0 3px}
+  .say::after{left:28px;top:calc(100% - 3px);border-width:13px 10.4px 0 2px}
+  .cta{margin-top:12px;justify-content:center}
+  .btn{padding:0 16px;min-height:52px}
+  .play-badge img{height:52px}
+  .phone{border-radius:34px;padding:7px}
+  .screen{border-radius:28px}
+  .k1{--s:74px;top:6%;right:-27%}.k2{--s:62px;left:-26%}.k3{--s:56px;right:-22%}
+  .nav{display:none}
+  .top{gap:10px;padding:9px 14px}
+  .brand{font-size:14px}.brand img{width:30px;height:30px}
+  .status{font-size:10.5px;padding:5px 10px 5px 9px;gap:7px}
+  .dot{width:8px;height:8px}
+  .foot{justify-content:center;text-align:center;font-size:12px;gap:4px 14px;padding:38px 16px 14px}
+  .foot nav{justify-content:center;gap:4px 14px}
+  .foot .mail{display:none}
+  .foot .tm{display:block;font-size:10.5px;margin-top:2px}
+  .road{top:0;height:auto}   /* the road grows with the footer's three lines */
+  .cl1{width:240px}.cl2{width:250px}.cl3{width:150px}.cl4{width:110px}
+}
+@media (max-width:379px){
+  .foot{font-size:11.5px}
+  .foot nav{gap:4px 10px}
+  .foot .tm{font-size:9.5px}
+  .brand{font-size:13px;gap:8px}
+  .status{font-size:9.5px;padding:5px 8px;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){
+  .to-right,.to-left{animation-play-state:paused}
+  .dot,.glint{animation:none}
+  .btn{transition:none}
+}
 </style>
 </head>
 <body>
-<main>
-<h1>Pigeon GO!</h1>
-<p class="muted">A mobile runner game for Android by Sologames, an independent developer.</p>
-<ul>
-  <li><a href="privacy">Privacy policy</a></li>
-  <li><a href="rankings-rules.html">Rankings rules</a></li>
-  <li><a href="delete-account.html">Delete your rankings account and data</a></li>
-  <li>Contact: <a href="mailto:solo.studiogames.dev@gmail.com">solo.studiogames.dev@gmail.com</a></li>
-</ul>
-</main>
+<div class="sky" aria-hidden="true">
+  <img class="cloud to-right cl1" src="assets/clouds/big_a.png" alt="">
+  <img class="cloud to-left cl2" src="assets/clouds/big_b.png" alt="">
+  <img class="cloud to-left cl3" src="assets/clouds/small.png" alt="">
+  <img class="cloud to-right cl4" src="assets/clouds/tiny.png" alt="">
+</div>
+
+<div class="shell">
+  <span class="veil" aria-hidden="true"></span>
+  <header class="top">
+    <a class="brand" href="/"><img src="assets/icon-96.png" width="34" height="34" alt=""><span>SOLOGAMES</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#trailer" data-watch>Trailer</a>
+      <a href="mailto:solo.studiogames.dev@gmail.com">Contact</a>
+    </nav>
+    <p class="status"><span class="dot" aria-hidden="true"></span>Soft launch · Google Play</p>
+  </header>
+
+  <main class="hero">
+    <section class="copy" aria-labelledby="game-title">
+      <div class="copy-head">
+        <div class="icon-wrap">
+          <p class="say" aria-hidden="true">Nothing personal, humans.</p>
+          <img class="app-icon" src="assets/icon-512.jpg" width="512" height="512" alt="">
+        </div>
+        <div>
+          <p class="kicker">Arcade runner · Android</p>
+          <h1 class="name" id="game-title">Pigeon GO!</h1>
+        </div>
+      </div>
+      <p class="lead">Swipe, tap, splat! Fly a pigeon over the city and poop on people and cars.</p>
+      <p class="sub">An endless arcade runner you play with one finger.</p>
+      <div class="cta">
+        <a class="play-badge" href="https://play.google.com/store/apps/details?id=com.sologames.pigeongo" rel="noopener"><img src="assets/google-play-badge.png" width="564" height="168" alt="Get it on Google Play"></a>
+        <a class="btn btn-ghost" href="mailto:solo.studiogames.dev@gmail.com?subject=Pigeon%20GO!">Contact</a>
+      </div>
+      <dl class="facts">
+        <div><dt>Genre</dt><dd>Arcade runner</dd></div>
+        <div><dt>Platform</dt><dd>Android</dd></div>
+        <div><dt>Engine</dt><dd>Unity</dd></div>
+        <div><dt>Status</dt><dd>Soft launch</dd></div>
+      </dl>
+    </section>
+
+    <div class="stage" id="trailer">
+      <div class="device">
+        <div class="coin k1"><canvas class="coin3d" aria-label="Pigeon GO! coin, drag to spin"></canvas><img class="glint" src="assets/glint.png" alt=""></div>
+        <div class="coin k2"><canvas class="coin3d" aria-label="Pigeon GO! coin, drag to spin"></canvas><img class="glint" src="assets/glint.png" alt=""></div>
+        <div class="coin k3"><canvas class="coin3d" aria-label="Pigeon GO! coin, drag to spin"></canvas><img class="glint" src="assets/glint.png" alt=""></div>
+        <div class="phone">
+          <div class="screen">
+            <video id="trailer-video" autoplay muted loop playsinline preload="auto" poster="assets/trailer-poster.jpg" aria-label="Pigeon GO! trailer">
+              <source src="assets/pigeon-go-trailer.mp4" type="video/mp4">
+            </video>
+            <button class="sound" type="button" aria-pressed="false">
+              <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
+              <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+              <span class="vh">Sound on</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>© 2026 Sologames <span class="tm">· Google Play and the Google Play logo are trademarks of Google LLC.</span></span>
+    <nav aria-label="Legal">
+      <a href="privacy">Privacy policy</a>
+      <a href="rankings-rules.html">Rankings rules</a>
+      <a href="delete-account.html">Delete rankings data</a>
+      <a class="mail" href="mailto:solo.studiogames.dev@gmail.com">solo.studiogames.dev@gmail.com</a>
+    </nav>
+    <span class="road" aria-hidden="true"></span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  /* ---------- trailer sound ---------- */
+  var v=document.getElementById('trailer-video'), b=document.querySelector('.sound'), label=b.querySelector('.vh');
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function setSound(on){
+    v.muted=!on; b.setAttribute('aria-pressed',on?'true':'false'); label.textContent=on?'Sound off':'Sound on';
+    v.loop=!on; if(on){v.currentTime=0;} var p=v.play(); if(p&&p.catch){p.catch(function(){});}
+  }
+  b.addEventListener('click',function(){setSound(v.muted);});
+  v.addEventListener('ended',function(){setSound(false);});
+  [].forEach.call(document.querySelectorAll('[data-watch]'),function(a){
+    a.addEventListener('click',function(e){e.preventDefault();setSound(true);});
+  });
+  if(reduce){v.removeAttribute('autoplay');v.pause();}
+
+  /* ---------- 3D coins: the game's coin mesh, drawn with plain WebGL ---------- */
+  var N=1670, I=3000;                       /* vertices and indices in assets/coin.bin */
+  var canvases=[].slice.call(document.querySelectorAll('canvas.coin3d'));
+  function fallback(){
+    canvases.forEach(function(c){
+      var im=new Image(); im.src='assets/coin-fallback.png'; im.alt=''; im.className='coin2d';
+      if(c.parentNode)c.parentNode.replaceChild(im,c);
+    });
+  }
+  if(!canvases.length)return;
+  var probe=document.createElement('canvas');
+  if(!(probe.getContext('webgl')||probe.getContext('experimental-webgl'))){fallback();return;}
+  Promise.all([
+    fetch('assets/coin.bin').then(function(r){if(!r.ok)throw new Error('coin.bin');return r.arrayBuffer();}),
+    new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im);};im.onerror=rej;im.src='assets/coin.jpg';})
+  ]).then(function(a){start(a[0],a[1]);}).catch(fallback);
+
+  var VS='attribute vec3 aPos;attribute vec2 aUV;attribute vec3 aNor;uniform mat4 uMVP;uniform mat3 uNM;'+
+    'varying vec2 vUV;varying vec3 vN;void main(){vUV=aUV;vN=uNM*aNor;gl_Position=uMVP*vec4(aPos,1.0);}';
+  var FS='precision mediump float;uniform sampler2D uTex;varying vec2 vUV;varying vec3 vN;'+
+    'void main(){vec3 base=texture2D(uTex,vUV).rgb;vec3 n=normalize(vN);'+
+    'vec3 L=normalize(vec3(-0.45,0.75,0.6));float d=0.74+0.34*max(dot(n,L),0.0);'+
+    'vec3 H=normalize(L+vec3(0.0,0.0,1.0));float s=pow(max(dot(n,H),0.0),26.0)*0.6;'+
+    'float r=pow(1.0-max(n.z,0.0),3.0)*0.22;'+
+    'gl_FragColor=vec4(base*d+vec3(1.0,0.96,0.78)*s+vec3(1.0,0.84,0.38)*r,1.0);}';
+
+  function persp(f,a,n,fa){var t=1/Math.tan(f/2);return [t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];}
+  function mul(a,c){var o=new Array(16);for(var j=0;j<4;j++)for(var r=0;r<4;r++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+r]*c[j*4+k];o[j*4+r]=s;}return o;}
+  function rotX(t){var c=Math.cos(t),s=Math.sin(t);return [1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1];}
+  function rotY(t){var c=Math.cos(t),s=Math.sin(t);return [c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1];}
+  function rotZ(t){var c=Math.cos(t),s=Math.sin(t);return [c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1];}
+  var VIEW=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,-4.3,1], PROJ=persp(0.5236,1,0.1,20);
+
+  function makeCoin(canvas,i,data,img){
+    var gl=canvas.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true});
+    if(!gl)return null;
+    function sh(t,src){var s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);return s;}
+    var p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS))return null;
+    gl.useProgram(p);
+    function attr(arr,name,size,type,norm){var bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);
+      var l=gl.getAttribLocation(p,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,size,type,norm,0,0);}
+    attr(data.pos,'aPos',3,gl.FLOAT,false);attr(data.uv,'aUV',2,gl.FLOAT,false);attr(data.nor,'aNor',3,gl.BYTE,true);
+    var ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data.idx,gl.STATIC_DRAW);
+    var tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
+    var uMVP=gl.getUniformLocation(p,'uMVP'),uNM=gl.getUniformLocation(p,'uNM');
+    var dir=i%2?-1:1, idle=reduce?0:0.95*dir, tilt=[-0.16,0.12,-0.08][i%3];
+    var st={yaw:0.5+i*1.9,pitch:0.16,vy:idle,drag:false,x:0,y:0,t:i*1.7,last:0};
+    canvas.addEventListener('pointerdown',function(e){st.drag=true;st.x=e.clientX;st.y=e.clientY;st.last=e.timeStamp;st.vy=0;
+      try{canvas.setPointerCapture(e.pointerId);}catch(_){} e.preventDefault();});
+    canvas.addEventListener('pointermove',function(e){if(!st.drag)return;var dx=e.clientX-st.x,dy=e.clientY-st.y,dt=Math.max(0.008,(e.timeStamp-st.last)/1000);
+      st.yaw+=dx*0.013;st.pitch=Math.max(-1.25,Math.min(1.25,st.pitch+dy*0.013));
+      st.vy=Math.max(-28,Math.min(28,dx*0.013/dt));st.x=e.clientX;st.y=e.clientY;st.last=e.timeStamp;});
+    function up(){st.drag=false;}
+    canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+    return {
+      step:function(dt){
+        st.t+=dt;
+        if(!st.drag){
+          st.vy+=(idle-st.vy)*Math.min(1,dt*1.4);
+          st.yaw+=st.vy*dt;
+          var target=reduce?0.16:0.16+0.08*Math.sin(st.t*0.8);
+          st.pitch+=(target-st.pitch)*Math.min(1,dt*2.2);
+        }
+      },
+      draw:function(){
+        var dpr=Math.min(window.devicePixelRatio||1,2),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+        if(!w||!h)return;
+        if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+        gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        var M=mul(rotZ(tilt),mul(rotX(st.pitch),rotY(st.yaw)));
+        gl.uniformMatrix4fv(uMVP,false,mul(PROJ,mul(VIEW,M)));
+        gl.uniformMatrix3fv(uNM,false,[M[0],M[1],M[2],M[4],M[5],M[6],M[8],M[9],M[10]]);
+        gl.drawElements(gl.TRIANGLES,I,gl.UNSIGNED_SHORT,0);
+      }
+    };
+  }
+
+  function start(buf,img){
+    var pad=(4-(N*3)%4)%4;
+    var data={pos:new Float32Array(buf,0,N*3),uv:new Float32Array(buf,N*12,N*2),nor:new Int8Array(buf,N*20,N*3),idx:new Uint16Array(buf,N*23+pad,I)};
+    var coins=[];
+    canvases.forEach(function(c,i){var k=makeCoin(c,i,data,img);if(k)coins.push(k);});
+    if(!coins.length){fallback();return;}
+    var last=performance.now();
+    function frame(now){var dt=Math.min(0.05,(now-last)/1000);last=now;
+      for(var i=0;i<coins.length;i++){coins[i].step(dt);coins[i].draw();}
+      requestAnimationFrame(frame);}
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
 </body>
 </html>
